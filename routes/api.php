@@ -80,6 +80,8 @@ Route::middleware('auth:sanctum')->prefix('cart')->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/checkout', [OrderController::class, 'checkout']);
+        Route::delete('/orders/{id}', [OrderController::class, 'deleteOrder']);
+
 });
 
 

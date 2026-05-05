@@ -75,4 +75,47 @@ public function checkout()
         "OrderItems" => $order->orderItems
     ]);
 }
+///////////////
+public function deleteOrder($id)
+{
+    $user = auth()->user();
+
+    $order = Order::with('orderItems.product')->find($id);
+
+    if (!$order) {
+        return response()->json([
+            'message' => 'Order not found'
+        ], 404);
+    }
+
+    // تأكد أنه لنفس المستخدم
+    if ($order->user_id != $user->id) {
+        return response()->json([
+            'message' => 'Unauthorized'
+        ], 403);
+    }
+
+    // إرجاع الكمية للمخزون
+    foreach ($order->orderItems as $item) {
+        $product = $item->product;
+        $product->quantity += $item->quantity;
+        $product->save();
+    }
+
+    // إرجاع الرصيد
+    if ($user->wallet) {
+        $user->wallet->balance += $order->total_price;
+        $user->wallet->save();
+    }
+
+    // حذف العناصر
+    $order->orderItems()->delete();
+
+    // حذف الطلب
+    $order->delete();
+
+    return response()->json([
+        'message' => 'Order deleted successfully'
+    ]);
+}
 }
